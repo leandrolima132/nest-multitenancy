@@ -1,0 +1,83 @@
+@token = {{login.response.body.access_token}}
+
+### Usuario comum
+POST http://localhost:3000/users
+Content-Type: application/json
+
+{
+    "name": "John Doe",
+    "email": "test1@test.com",
+    "password": "123456"
+}
+
+### Usuario partner
+POST http://localhost:3000/partners/users
+Content-Type: application/json
+
+{
+    "name": "John Doe",
+    "email": "test3@test.com",
+    "password": "123456"
+}
+
+
+### Login
+# @name login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+    "email": "test1@test.com",
+    "password": "123456"
+}
+
+### Listar usuários
+GET http://localhost:3000/users
+# Authorization: Bearer {{token}}
+
+
+### Criar partner
+POST http://localhost:3000/partners
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+    "name": "partner 1"
+}
+
+### Listar partners
+GET http://localhost:3000/partners
+Authorization: Bearer {{token}}
+
+
+### Listar partner por ID
+GET http://localhost:3000/partners/18d43689-7ef0-45c3-a819-21b17faffc61
+Authorization: Bearer {{token}}
+
+### Atualizar partner
+PUT http://localhost:3000/partners/18d43689-7ef0-45c3-a819-21b17faffc61
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "partner 2 updated"
+}
+
+### Deletar partner
+DELETE http://localhost:3000/partners/18d43689-7ef0-45c3-a819-21b17faffc61
+
+
+### Criar evento
+POST http://localhost:3000/events
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "Evento 1",
+    "description": "Evento 1",
+    "date": "2024-06-12T23:21:34.60"
+}
+
+### Listar eventos
+GET http://localhost:3000/events
+Authorization: Bearer {{token}}
