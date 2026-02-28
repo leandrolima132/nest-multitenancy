@@ -1,0 +1,61 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String        @id @default(uuid())
+  name        String
+  email       String
+  password    String
+  roles       Json
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  PartnerUser PartnerUser[]
+
+  @@unique([email])
+}
+
+model Partner {
+  id          String        @id @default(uuid())
+  name        String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  PartnerUser PartnerUser[]
+  Event       Event[]
+}
+
+model PartnerUser {
+  id        String   @id @default(uuid())
+  partnerId String
+  userId    String
+  Partner   Partner  @relation(fields: [partnerId], references: [id])
+  User      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId])
+}
+
+model Event {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  date        DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  partnerId   String
+  Partner     Partner  @relation(fields: [partnerId], references: [id])
+}
