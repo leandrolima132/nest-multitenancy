@@ -1,15 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PartnerUsersService } from './partner-users.service';
+import { SuperAdminService } from './super-admin.service';
 
-describe('PartnerUsersService', () => {
-  let service: PartnerUsersService;
+describe('SuperAdminService', () => {
+  let service: SuperAdminService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [PartnerUsersService],
+      providers: [SuperAdminService],
     }).compile();
 
-    service = module.get<PartnerUsersService>(PartnerUsersService);
+    service = module.get<SuperAdminService>(SuperAdminService);
   });
 
   it('should be defined', () => {

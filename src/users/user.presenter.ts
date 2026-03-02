@@ -1,4 +1,4 @@
-import { User } from '../../../generated/prisma/client';
+import { User } from '../../generated/prisma/client';
 
 export class UserPresenter {
   constructor(readonly user: User) {}
