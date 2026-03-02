@@ -3,6 +3,18 @@
 ### Usuario comum
 POST http://localhost:3000/users
 Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+    "name": "John Doe",
+    "email": "test3@test.com",
+    "password": "123456"
+}
+
+### Usuario super admin
+POST http://localhost:3000/users/super-admin
+Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
     "name": "John Doe",
@@ -10,13 +22,14 @@ Content-Type: application/json
     "password": "123456"
 }
 
-### Usuario partner
-POST http://localhost:3000/partners/users
+### Usuario tenant admin
+POST http://localhost:3000/users/tenant-admin
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
     "name": "John Doe",
-    "email": "test3@test.com",
+    "email": "test2@test.com",
     "password": "123456"
 }
 
@@ -27,13 +40,13 @@ POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
-    "email": "test1@test.com",
+    "email": "test3@test.com",
     "password": "123456"
 }
 
 ### Listar usuários
 GET http://localhost:3000/users
-# Authorization: Bearer {{token}}
+Authorization: Bearer {{token}}
 
 
 ### Criar partner
@@ -51,11 +64,11 @@ Authorization: Bearer {{token}}
 
 
 ### Listar partner por ID
-GET http://localhost:3000/partners/18d43689-7ef0-45c3-a819-21b17faffc61
+GET http://localhost:3000/partners/b48fb48d-968d-49d5-829e-25af0b324a4e
 Authorization: Bearer {{token}}
 
 ### Atualizar partner
-PUT http://localhost:3000/partners/18d43689-7ef0-45c3-a819-21b17faffc61
+PATCH http://localhost:3000/partners/b48fb48d-968d-49d5-829e-25af0b324a4e
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -64,7 +77,8 @@ Content-Type: application/json
 }
 
 ### Deletar partner
-DELETE http://localhost:3000/partners/18d43689-7ef0-45c3-a819-21b17faffc61
+DELETE http://localhost:3000/partners/1b4b32ec-a1c0-46b6-b7ac-f9a098056360
+Authorization: Bearer {{token}}
 
 
 ### Criar evento
