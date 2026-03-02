@@ -9,11 +9,8 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { AuthGuard } from '../auth/auth.guard';
-import { Roles } from '../auth/roles/roles.decorator';
-import { RolesGuard } from '../auth/roles/roles.guard';
-import { UserRoles } from '../auth/users/user-roles';
-import { TenantInterceptor } from '../tenant/tenant.interceptor';
+import { AuthGuard, Roles, RolesGuard, UserRoles } from '../shared/guards';
+import { TenantInterceptor } from '../shared/tenant/tenant.interceptor';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
 import { EventsService } from './events.service';
@@ -21,11 +18,11 @@ import { EventsService } from './events.service';
 @Controller('events')
 @UseGuards(AuthGuard, RolesGuard)
 @UseInterceptors(TenantInterceptor)
+@Roles(UserRoles.TENANT_ADMIN)
 export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
   @Post()
-  @Roles(UserRoles.PARTNER)
   create(@Body() createEventDto: CreateEventDto) {
     return this.eventsService.create(createEventDto);
   }

@@ -10,20 +10,26 @@ import {
   Post,
   Req,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { AuthGuard } from '../auth/auth.guard';
+import { AuthGuard, Roles, RolesGuard, UserRoles } from '../shared/guards';
+import { TenantInterceptor } from '../shared/tenant/tenant.interceptor';
 import { CreatePartnerDto } from './dto/create-partner.dto';
 import { UpdatePartnerDto } from './dto/update-partner.dto';
 import { PartnersService } from './partners.service';
 
+/**
+ * @description: Controller para gerenciar partners.
+ */
 @Controller('partners')
-@UseGuards(AuthGuard)
+@UseGuards(AuthGuard, RolesGuard)
+@UseInterceptors(TenantInterceptor)
+@Roles(UserRoles.SUPER_ADMIN, UserRoles.TENANT_ADMIN)
 export class PartnersController {
   constructor(private readonly partnersService: PartnersService) {}
 
   @Post()
   create(@Body() createPartnerDto: CreatePartnerDto, @Req() request: any) {
-    console.log(request.user);
     return this.partnersService.create({
       ...createPartnerDto,
       userId: request.user.userId,
@@ -31,6 +37,7 @@ export class PartnersController {
   }
 
   @Get()
+  @Roles(UserRoles.SUPER_ADMIN)
   findAll() {
     return this.partnersService.findAll();
   }
