@@ -1,6 +1,7 @@
 import {
   CallHandler,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   NestInterceptor,
   Scope,
@@ -26,7 +27,7 @@ export class TenantInterceptor implements NestInterceptor {
   async intercept(
     context: ExecutionContext,
     next: CallHandler,
-  ): Promise<Observable<any>> {
+  ): Promise<Observable<unknown>> {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
     const user = request.user;
     const partnerUser = await this.prismaService.partnerUser.findFirst({
@@ -34,7 +35,7 @@ export class TenantInterceptor implements NestInterceptor {
       include: { Partner: true },
     });
     if (!partnerUser) {
-      throw new Error('User not have a partner');
+      throw new ForbiddenException('User does not have an associated partner');
     }
 
     this.tenantService.setTenant(partnerUser.Partner);

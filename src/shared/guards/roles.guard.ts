@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Request } from 'express';
 import { Observable } from 'rxjs';
-import { UserRoles } from '../users/user-roles';
+import { UserRoles } from './user-roles';
 
 interface RequestWithUser extends Request {
   user: { userId: string; roles: unknown };

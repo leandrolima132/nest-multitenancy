@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { Partner } from '../../generated/prisma/client';
+import { Injectable, Scope } from '@nestjs/common';
+import { Partner } from '../../../generated/prisma/client';
 
-@Injectable()
+@Injectable({ scope: Scope.REQUEST })
 export class TenantService {
   private tenant: Partner;
 

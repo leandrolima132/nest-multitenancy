@@ -1,4 +1,4 @@
 import { SetMetadata } from '@nestjs/common';
-import { UserRoles } from '../users/user-roles';
+import { UserRoles } from './user-roles';
 
 export const Roles = (...args: UserRoles[]) => SetMetadata('roles', args);

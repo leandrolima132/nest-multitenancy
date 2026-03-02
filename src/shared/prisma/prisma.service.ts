@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import * as dotenv from 'dotenv';
-import { PrismaClient } from '../../generated/prisma/client';
-
-dotenv.config();
+import { PrismaClient } from '../../../generated/prisma/client';
 
 @Injectable()
 export class PrismaService extends PrismaClient {
