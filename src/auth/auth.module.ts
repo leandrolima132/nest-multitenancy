@@ -1,23 +1,23 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import * as dotenv from 'dotenv';
+import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { PartnerUsersController } from './partner-users/partner-users.controller';
-import { PartnerUsersService } from './partner-users/partner-users.service';
-import { UsersService } from './users/users.service';
-
-dotenv.config();
 
 @Module({
   imports: [
+    UsersModule,
     JwtModule.register({
       global: true,
       secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: '1h' },
+      signOptions: {
+        expiresIn: process.env.JWT_EXPIRES_IN
+          ? parseInt(process.env.JWT_EXPIRES_IN, 10) || 3600
+          : 3600,
+      },
     }),
   ],
-  controllers: [PartnerUsersController, AuthController],
-  providers: [PartnerUsersService, AuthService, UsersService],
+  controllers: [AuthController],
+  providers: [AuthService],
 })
 export class AuthModule {}

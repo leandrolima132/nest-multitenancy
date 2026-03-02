@@ -1,23 +1,23 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
-import { UsersController } from './auth/users/users.controller';
-import { UsersService } from './auth/users/users.service';
 import { EventsModule } from './events/events.module';
 import { PartnersModule } from './partners/partners.module';
-import { PrismaModule } from './prisma/prisma.module';
-import { TenantModule } from './tenant/tenant.module';
+import { ConfigModule } from './shared/config/config.module';
+import { PrismaModule } from './shared/prisma/prisma.module';
+import { TenantModule } from './shared/tenant/tenant.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
+    ConfigModule,
     AuthModule,
     PrismaModule,
     PartnersModule,
     EventsModule,
     TenantModule,
+    UsersModule,
   ],
-  controllers: [AppController, UsersController],
-  providers: [AppService, UsersService],
+  controllers: [],
+  providers: [],
 })
 export class AppModule {}
