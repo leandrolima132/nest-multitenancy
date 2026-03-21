@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { Observable } from 'rxjs';
+import { UserRoles } from '../guards/user-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantService } from './tenant.service';
 
@@ -30,6 +31,15 @@ export class TenantInterceptor implements NestInterceptor {
   ): Promise<Observable<unknown>> {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
     const user = request.user;
+    const roles = user.roles;
+    const isPlatformAdmin =
+      Array.isArray(roles) && roles.includes(UserRoles.SUPER_ADMIN);
+
+    /** Plataforma: cria/lista condomínios sem vínculo PartnerUser obrigatório */
+    if (isPlatformAdmin) {
+      return next.handle();
+    }
+
     const partnerUser = await this.prismaService.partnerUser.findFirst({
       where: { userId: user.userId },
       include: { Partner: true },
