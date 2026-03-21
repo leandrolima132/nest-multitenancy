@@ -1,3 +1,4 @@
+import { UserAccountStatus } from '../../../generated/prisma/client';
 import { UserRoles } from '../../shared/guards/user-roles';
 
 export class CreateUserDto {
@@ -5,4 +6,8 @@ export class CreateUserDto {
   email: string;
   password: string;
   roles: UserRoles[];
+  partnerId?: string;
+  tenantId?: string;
+  accountStatus?: UserAccountStatus;
+  unitLabel?: string;
 }

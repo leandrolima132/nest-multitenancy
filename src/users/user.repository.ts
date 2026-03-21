@@ -5,5 +5,5 @@ export abstract class UserRepository {
   abstract create(data: CreateUserDto): Promise<User>;
   abstract findById(id: string): Promise<User | null>;
   abstract findByEmail(email: string): Promise<User | null>;
-  abstract findAll(): Promise<User[]>;
+  abstract findAll(partnerId?: string): Promise<User[]>;
 }

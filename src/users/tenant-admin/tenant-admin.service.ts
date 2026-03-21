@@ -12,7 +12,7 @@ export class TenantAdminService {
     return this.userRepository.create({
       ...createUserDto,
       password: this.generateHash(createUserDto.password),
-      roles: [UserRoles.TENANT_ADMIN],
+      roles: [UserRoles.ADMINISTRADOR],
     });
   }
 

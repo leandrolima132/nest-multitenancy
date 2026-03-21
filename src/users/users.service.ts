@@ -2,17 +2,25 @@ import { Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { User } from '../../generated/prisma/client';
 import { UserRoles } from '../shared';
+import { TenantService } from '../shared/tenant/tenant.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UserRepository } from './user.repository';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly userRepository: UserRepository) {}
+  constructor(
+    private readonly userRepository: UserRepository,
+    private readonly tenantService: TenantService,
+  ) {}
+
+  /** Preferir fluxo de convite: POST /tenant/members/invites */
   async createUser(createUserDto: CreateUserDto): Promise<User> {
     return await this.userRepository.create({
       ...createUserDto,
       password: this.generateHash(createUserDto.password),
-      roles: [UserRoles.USER],
+      roles: createUserDto.roles?.length
+        ? createUserDto.roles
+        : [UserRoles.MORADOR],
     });
   }
 
@@ -25,7 +33,8 @@ export class UsersService {
   }
 
   findAll(): Promise<User[]> {
-    return this.userRepository.findAll();
+    const tenant = this.tenantService.getTenant();
+    return this.userRepository.findAll(tenant?.id);
   }
 
   generateHash(password: string): string {

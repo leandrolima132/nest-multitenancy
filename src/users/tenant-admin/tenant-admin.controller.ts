@@ -1,26 +1,31 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Post,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
 import { AuthGuard, Roles, RolesGuard, UserRoles } from '../../shared';
-import { CreateUserDto } from '../dto/create-user.dto';
-import { UserPresenter } from '../user.presenter';
-import { TenantAdminService } from './tenant-admin.service';
+import { TenantInterceptor } from '../../shared/tenant/tenant.interceptor';
+import { TenantMembersService } from '../members/tenant-members.service';
 
 /**
- * @description: Controller para gerenciar usuários tenant admins.
- * @permissions:
- * - Cadastrar usuários (TENANT_ADMIN, USER)
- * - Listar usuários do partner
- * - Publicar avisos
+ * Atalho para convidar outro administrador do mesmo condomínio.
+ * Fluxo completo de membros: POST /tenant/members/invites
  */
 @Controller('users/tenant-admin')
 @UseGuards(AuthGuard, RolesGuard)
-@Roles(UserRoles.SUPER_ADMIN, UserRoles.TENANT_ADMIN)
+@UseInterceptors(TenantInterceptor)
+@Roles(UserRoles.ADMINISTRADOR)
 export class TenantAdminController {
-  constructor(private readonly tenantAdminService: TenantAdminService) {}
+  constructor(private readonly tenantMembersService: TenantMembersService) {}
 
   @Post()
-  async createUserTenantAdmin(@Body() createUserDto: CreateUserDto) {
-    const user =
-      await this.tenantAdminService.createUserTenantAdmin(createUserDto);
-    return new UserPresenter(user);
+  inviteAdmin(@Body() body: { name: string; email: string }) {
+    return this.tenantMembersService.inviteMember({
+      name: body.name,
+      email: body.email,
+      roles: [UserRoles.ADMINISTRADOR],
+    });
   }
 }
