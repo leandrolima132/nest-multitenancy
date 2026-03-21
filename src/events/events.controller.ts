@@ -18,7 +18,7 @@ import { EventsService } from './events.service';
 @Controller('events')
 @UseGuards(AuthGuard, RolesGuard)
 @UseInterceptors(TenantInterceptor)
-@Roles(UserRoles.TENANT_ADMIN)
+@Roles(UserRoles.ADMINISTRADOR)
 export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 

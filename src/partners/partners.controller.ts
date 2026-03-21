@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import {
   Body,
   Controller,
@@ -7,34 +5,24 @@ import {
   Get,
   Param,
   Patch,
-  Post,
-  Req,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { AuthGuard, Roles, RolesGuard, UserRoles } from '../shared/guards';
 import { TenantInterceptor } from '../shared/tenant/tenant.interceptor';
-import { CreatePartnerDto } from './dto/create-partner.dto';
 import { UpdatePartnerDto } from './dto/update-partner.dto';
 import { PartnersService } from './partners.service';
 
 /**
- * @description: Controller para gerenciar partners.
+ * Consulta e manutenção de condomínios (tenants).
+ * Criação de novo condomínio + 1º admin: POST /platform/tenants (super-admin).
  */
 @Controller('partners')
 @UseGuards(AuthGuard, RolesGuard)
 @UseInterceptors(TenantInterceptor)
-@Roles(UserRoles.SUPER_ADMIN, UserRoles.TENANT_ADMIN)
+@Roles(UserRoles.SUPER_ADMIN, UserRoles.ADMINISTRADOR)
 export class PartnersController {
   constructor(private readonly partnersService: PartnersService) {}
-
-  @Post()
-  create(@Body() createPartnerDto: CreatePartnerDto, @Req() request: any) {
-    return this.partnersService.create({
-      ...createPartnerDto,
-      userId: request.user.userId,
-    });
-  }
 
   @Get()
   @Roles(UserRoles.SUPER_ADMIN)
