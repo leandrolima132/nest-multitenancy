@@ -3,27 +3,39 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import * as bcrypt from 'bcrypt';
-import { UsersService } from '../users/users.service';
-import { LoginDto } from './login.dto';
+import { AuthRepository } from './auth.repository';
+import { ActivateAccountDto } from './dto/activate-account.dto';
+import { LoginDto } from './dto/login.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
-    private userService: UsersService,
-    private jwtService: JwtService,
+    private readonly authRepository: AuthRepository,
+    private readonly jwtService: JwtService,
   ) {}
 
   async login(data: LoginDto): Promise<{ access_token: string }> {
-    const user = await this.userService.findByEmail(data.email);
-    if (!user || !bcrypt.compareSync(data.password, user.password)) {
-      throw new UnauthorizedException('Invalid credentials');
+    try {
+      const user = await this.authRepository.login(data.email, data.password);
+
+      return {
+        access_token: this.jwtService.sign(user),
+      };
+    } catch {
+      throw new UnauthorizedException('Invalid credentials or user not found');
     }
+  }
+
+  async activate(dto: ActivateAccountDto) {
+    const { email } = await this.authRepository.activateAccount(
+      dto.token,
+      dto.password,
+      dto.name,
+      dto.unitLabel,
+    );
     return {
-      access_token: this.jwtService.sign({
-        userId: user.id,
-        roles: user.roles,
-      }),
+      email,
+      message: 'Conta ativada. Você já pode fazer login.',
     };
   }
 }
