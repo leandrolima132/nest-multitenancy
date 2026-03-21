@@ -1,97 +1,120 @@
 @token = {{login.response.body.access_token}}
+@tokenTenant = {{loginTenant.response.body.access_token}}
 
-### Usuario comum
-POST http://localhost:3000/users
-Content-Type: application/json
-Authorization: Bearer {{token}}
+### =============================================================================
+### SUPER-ADMIN — bootstrap e API
+### =============================================================================
 
-{
-    "name": "John Doe",
-    "email": "test3@test.com",
-    "password": "123456"
-}
+### 0a) PRIMEIRO super-admin (não há endpoint público — use seed uma vez)
+# Terminal na raiz do projeto:
+#   npm run db:seed
+# Credenciais padrão (ou use SEED_SUPER_ADMIN_EMAIL / SEED_SUPER_ADMIN_PASSWORD no .env):
+#   email: admin@platform.local
+#   senha: ChangeMe123!
 
-### Usuario super admin
-POST http://localhost:3000/users/super-admin
-Content-Type: application/json
-Authorization: Bearer {{token}}
-
-{
-    "name": "John Doe",
-    "email": "test1@test.com",
-    "password": "123456"
-}
-
-### Usuario tenant admin
-POST http://localhost:3000/users/tenant-admin
-Content-Type: application/json
-Authorization: Bearer {{token}}
-
-{
-    "name": "John Doe",
-    "email": "test2@test.com",
-    "password": "123456"
-}
-
-
-### Login
+### 0b) Login do super-admin (após seed) — guarda token para os próximos requests
 # @name login
 POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
-    "email": "test3@test.com",
-    "password": "123456"
+    "email": "admin@platform.local",
+    "password": "ChangeMe123!"
 }
 
-### Listar usuários
-GET http://localhost:3000/users
-Authorization: Bearer {{token}}
-
-
-### Criar partner
-POST http://localhost:3000/partners
+### 0c) Criar OUTRO usuário super-admin (requer Bearer de quem já é SUPER_ADMIN)
+# Body: name, email, password. O serviço força roles = SUPER_ADMIN (campo roles no JSON é ignorado).
+POST http://localhost:3000/users/super-admin
 Content-Type: application/json
 Authorization: Bearer {{token}}
 
 {
-    "name": "partner 1"
+    "name": "Outro Super Admin",
+    "email": "super2@platform.local",
+    "password": "SenhaSegura123",
+    "roles": ["SUPER_ADMIN"]
 }
 
-### Listar partners
+### =============================================================================
+### Fluxo 1 — Tenant + 1º tenant-admin
+### =============================================================================
+
+POST http://localhost:3000/platform/tenants
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+    "name": "Condomínio Exemplo",
+    "address": "Rua A, 100 — São Paulo",
+    "activeModules": ["reservations", "visitors", "events"],
+    "firstAdmin": {
+        "name": "Síndico Silva",
+        "email": "sindico@condo.test"
+    }
+}
+
+### =============================================================================
+### Fluxo 3 — Ativação (público). Token vem do log do MailService
+### =============================================================================
+
+POST http://localhost:3000/auth/activate
+Content-Type: application/json
+
+{
+    "token": "36e628e8aab8e03b297cec66f121dc3e968d9a8f32fed7109c9c718b2d588ad4",
+    "password": "senha123",
+    "name": "Síndico Silva",
+    "unitLabel": "Bloco A — 101"
+}
+
+### Login tenant-admin (após ativação) — use {{tokenTenant}} nos requests do condomínio
+# @name loginTenant
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+    "email": "sindico@condo.test",
+    "password": "senha123"
+}
+
+### =============================================================================
+### Fluxo 2 — Membros do condomínio (token do tenant-admin acima)
+### =============================================================================
+
+### Convidar membro (porteiro, morador, conselho, inquilino, etc.)
+POST http://localhost:3000/tenant/members/invites
+Content-Type: application/json
+Authorization: Bearer {{tokenTenant}}
+
+{
+    "name": "Porteiro João",
+    "email": "porteiro@condo.test",
+    "roles": ["PORTEIRO"],
+    "unitLabel": "Portaria"
+}
+
+### Listar membros do condomínio atual
+GET http://localhost:3000/tenant/members
+Authorization: Bearer {{tokenTenant}}
+
+### Convidar outro administrador do mesmo condomínio
+POST http://localhost:3000/users/tenant-admin
+Content-Type: application/json
+Authorization: Bearer {{tokenTenant}}
+
+{
+    "name": "Subsíndico",
+    "email": "sub@condo.test"
+}
+
+### =============================================================================
+### Consultas (super-admin)
+### =============================================================================
+
+### Listar todos os condomínios
 GET http://localhost:3000/partners
 Authorization: Bearer {{token}}
 
-
-### Listar partner por ID
-GET http://localhost:3000/partners/b48fb48d-968d-49d5-829e-25af0b324a4e
-Authorization: Bearer {{token}}
-
-### Atualizar partner
-PATCH http://localhost:3000/partners/b48fb48d-968d-49d5-829e-25af0b324a4e
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-    "name": "partner 2 updated"
-}
-
-### Deletar partner
-DELETE http://localhost:3000/partners/1b4b32ec-a1c0-46b6-b7ac-f9a098056360
-Authorization: Bearer {{token}}
-
-
-### Criar evento
-POST http://localhost:3000/events
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-    "name": "Evento 1",
-    "description": "Evento 1",
-    "date": "2024-06-12T23:21:34.60"
-}
-
-### Listar eventos
-GET http://localhost:3000/events
+### Listar usuários (super-admin: todos | admin do tenant: só o tenant)
+GET http://localhost:3000/users
 Authorization: Bearer {{token}}
