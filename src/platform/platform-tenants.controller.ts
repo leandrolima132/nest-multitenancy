@@ -1,4 +1,11 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthGuard, Roles, RolesGuard, UserRoles } from '../shared/guards';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { PlatformTenantsService } from './platform-tenants.service';
@@ -17,5 +24,10 @@ export class PlatformTenantsController {
   @Post()
   provision(@Body() dto: CreateTenantDto) {
     return this.platformTenantsService.provisionTenant(dto);
+  }
+
+  @Delete(':id')
+  deleteTenant(@Param('id') id: string) {
+    return this.platformTenantsService.deleteTenant(id);
   }
 }

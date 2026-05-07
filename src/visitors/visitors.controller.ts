@@ -1,17 +1,24 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
-import { VisitorsService } from './visitors.service';
+import { AuthGuard, Roles, RolesGuard, UserRoles } from '../shared/guards';
+import { TenantInterceptor } from '../shared/tenant/tenant.interceptor';
 import { CreateVisitorDto } from './dto/create-visitor.dto';
 import { UpdateVisitorDto } from './dto/update-visitor.dto';
+import { VisitorsService } from './visitors.service';
 
 @Controller('visitors')
+@UseGuards(AuthGuard, RolesGuard)
+@UseInterceptors(TenantInterceptor)
+@Roles(UserRoles.ADMINISTRADOR, UserRoles.PORTEIRO, UserRoles.MORADOR)
 export class VisitorsController {
   constructor(private readonly visitorsService: VisitorsService) {}
 

@@ -1,10 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unsafe-call */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
@@ -14,16 +12,21 @@ import { generateInviteToken } from '../../shared/invitations/invite-token.util'
 import { MailService } from '../../shared/mail/mail.service';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { TenantService } from '../../shared/tenant/tenant.service';
+import { isE164 } from '../../shared/whatsapp/dto/whatsapp';
+import { WhatsappService } from '../../shared/whatsapp/whatsapp.service';
 import { InviteMemberDto } from './dto/invite-member.dto';
 
 const INVITE_EXPIRES_DAYS = 7;
 
 @Injectable()
 export class TenantMembersService {
+  private readonly logger = new Logger(TenantMembersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly tenantService: TenantService,
     private readonly mail: MailService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   /**
@@ -43,11 +46,29 @@ export class TenantMembersService {
       );
     }
 
-    const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email },
+    if (dto.phone && !isE164(dto.phone)) {
+      throw new ConflictException(
+        'Telefone deve estar em formato E.164 (ex.: +5511999998888)',
+      );
+    }
+
+    const conflictConditions: { email?: string; phone?: string }[] = [
+      { email: dto.email },
+    ];
+    if (dto.phone) {
+      conflictConditions.push({ phone: dto.phone });
+    }
+
+    const existing = await this.prisma.user.findFirst({
+      where: { OR: conflictConditions },
+      select: { email: true, phone: true },
     });
+
     if (existing) {
-      throw new ConflictException('E-mail já cadastrado na plataforma');
+      if (existing.email === dto.email) {
+        throw new ConflictException('E-mail já cadastrado na plataforma');
+      }
+      throw new ConflictException('Telefone já cadastrado na plataforma');
     }
 
     const { plain: token, hash: tokenHash } = generateInviteToken();
@@ -66,6 +87,7 @@ export class TenantMembersService {
         data: {
           name: dto.name,
           email: dto.email,
+          phone: dto.phone ?? null,
           password: placeholderPassword,
           roles: dto.roles,
           accountStatus: UserAccountStatus.PENDING_ACTIVATION,
@@ -92,19 +114,41 @@ export class TenantMembersService {
       return u;
     });
 
-    this.mail.sendMemberInvite({
-      to: dto.email,
-      tenantName: tenant.name,
-      activationUrl,
-      rolesLabel: dto.roles.join(', '),
-    });
+    void this.mail
+      .sendMemberInvite({
+        to: dto.email,
+        tenantName: tenant.name,
+        activationUrl,
+        rolesLabel: dto.roles.join(', '),
+      })
+      .catch((err: unknown) =>
+        this.logger.error(
+          `Falha ao enviar convite de membro (e-mail) para ${dto.email}`,
+          err instanceof Error ? err.stack : String(err),
+        ),
+      );
+
+    if (dto.phone) {
+      void this.whatsapp
+        .sendActivationLink({
+          to: dto.phone,
+          tenantName: tenant.name,
+          activationUrl,
+        })
+        .catch((err: unknown) =>
+          this.logger.error(
+            `Falha ao enviar convite de membro (WhatsApp) para ${dto.phone}`,
+            err instanceof Error ? err.stack : String(err),
+          ),
+        );
+    }
 
     return {
       userId: user.id,
       email: user.email,
       inviteExpiresAt: expiresAt.toISOString(),
       message:
-        'Convite criado. O usuário deve ativar a conta pelo link enviado (e-mail stub no log).',
+        'Convite criado. O usuário deve ativar a conta pelo link enviado por e-mail e/ou WhatsApp.',
     };
   }
 

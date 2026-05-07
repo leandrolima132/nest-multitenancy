@@ -15,6 +15,8 @@ enum TenantStatus {
   PROVISIONING
   ACTIVE
   SUSPENDED
+  SCHEDULED_FOR_DELETION
+  PURGED
 }
 
 enum UserAccountStatus {
@@ -23,45 +25,79 @@ enum UserAccountStatus {
   SUSPENDED
 }
 
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
 model User {
   id             String              @id @default(uuid())
   name           String
   email          String              @unique
+  /// Telefone em formato E.164 (ex.: "+5511999998888"). Usado para WhatsApp/SMS.
+  phone          String?             @unique
+  phoneVerified  Boolean             @default(false)
   password       String
-  roles          Json
+  /// Operador da plataforma (transversal a todos os tenants). Não é "role de tenant".
+  isSuperAdmin   Boolean             @default(false)
   accountStatus  UserAccountStatus   @default(ACTIVE)
-  unitLabel      String?
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
+  /// Soft delete da identidade global na plataforma.
+  deletedAt      DateTime?
+
   PartnerUser    PartnerUser[]
   UserInvitation UserInvitation[]
 }
 
 model Partner {
-  id             String           @id @default(uuid())
-  name           String
-  address        String?
-  activeModules  Json?
-  status         TenantStatus     @default(PROVISIONING)
-  publicSlug     String?          @unique
-  provisionedAt  DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-  PartnerUser    PartnerUser[]
-  Event          Event[]
-  UserInvitation UserInvitation[]
+  id                       String           @id @default(uuid())
+  name                     String
+  address                  String?
+  /// Lista de módulos ativos do condomínio (ex.: ["reservations","visitors"]).
+  activeModules            Json?
+  status                   TenantStatus     @default(PROVISIONING)
+  publicSlug               String?          @unique
+  provisionedAt            DateTime?
+  /// Lifecycle — suspensão temporária (acesso bloqueado, dados intactos).
+  suspendedAt              DateTime?
+  suspendedReason          String?
+  /// Lifecycle — exclusão agendada (purge após esta data).
+  scheduledForDeletionAt   DateTime?
+  scheduledForDeletionBy   String?
+  /// Quando o purge efetivamente aconteceu.
+  deletedAt                DateTime?
+
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+
+  PartnerUser              PartnerUser[]
+  Event                    Event[]
+  UserInvitation           UserInvitation[]
 }
 
+/// Vínculo de um User com um Partner. Carrega papéis e dados *do contexto do tenant*.
 model PartnerUser {
-  id        String   @id @default(uuid())
+  id        String           @id @default(uuid())
   partnerId String
   userId    String
-  Partner   Partner  @relation(fields: [partnerId], references: [id])
-  User      User     @relation(fields: [userId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  /// Papéis no contexto deste tenant (ex.: ["MORADOR","CONSELHO"]).
+  /// SUPER_ADMIN nunca aparece aqui — é flag global no User.
+  roles     Json
+  unitLabel String?
+  status    MembershipStatus @default(ACTIVE)
 
-  @@unique([userId])
+  Partner   Partner          @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  User      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  deletedAt DateTime?
+
+  @@unique([partnerId, userId])
+  @@index([userId])
+  @@index([partnerId, status])
 }
 
 model UserInvitation {
@@ -85,4 +121,6 @@ model Event {
   updatedAt   DateTime @updatedAt
   partnerId   String
   Partner     Partner  @relation(fields: [partnerId], references: [id])
+
+  @@index([partnerId])
 }

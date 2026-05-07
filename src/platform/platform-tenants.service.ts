@@ -1,15 +1,13 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
-import {
-  Prisma,
-  TenantStatus,
-  UserAccountStatus,
-} from '../../generated/prisma/client';
-import { PrismaService } from '../shared/prisma/prisma.service';
+import { TenantStatus, UserAccountStatus } from '../../generated/prisma/client';
 import { UserRoles } from '../shared/guards/user-roles';
 import { generateInviteToken } from '../shared/invitations/invite-token.util';
 import { MailService } from '../shared/mail/mail.service';
+import { PrismaService } from '../shared/prisma/prisma.service';
+import { isE164 } from '../shared/whatsapp/dto/whatsapp';
+import { WhatsappService } from '../shared/whatsapp/whatsapp.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 
 const INVITE_EXPIRES_DAYS = 7;
@@ -31,18 +29,44 @@ export class PlatformTenantsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly whatsapp: WhatsappService,
   ) {}
 
   /**
    * Fluxo 1: super-admin cria tenant, provisiona (lógico) e convida o primeiro tenant-admin.
    * Provisionamento físico (schema/bucket) fica para integração futura.
    */
-  async provisionTenant(dto: CreateTenantDto) {
-    const existingEmail = await this.prisma.user.findUnique({
-      where: { email: dto.firstAdmin.email },
+
+  async deleteTenant(tenantId: string) {
+    await this.prisma.partner.delete({
+      where: { id: tenantId },
     });
-    if (existingEmail) {
-      throw new ConflictException('E-mail do primeiro admin já cadastrado');
+  }
+
+  async provisionTenant(dto: CreateTenantDto) {
+    if (dto.firstAdmin.phone && !isE164(dto.firstAdmin.phone)) {
+      throw new ConflictException(
+        'Telefone do primeiro admin deve estar em formato E.164 (ex.: +5511999998888)',
+      );
+    }
+
+    const conflictConditions: { email?: string; phone?: string }[] = [
+      { email: dto.firstAdmin.email },
+    ];
+    if (dto.firstAdmin.phone) {
+      conflictConditions.push({ phone: dto.firstAdmin.phone });
+    }
+
+    const existing = await this.prisma.user.findFirst({
+      where: { OR: conflictConditions },
+      select: { email: true, phone: true },
+    });
+
+    if (existing) {
+      if (existing.email === dto.firstAdmin.email) {
+        throw new ConflictException('E-mail do primeiro admin já cadastrado');
+      }
+      throw new ConflictException('Telefone do primeiro admin já cadastrado');
     }
 
     const baseSlug = slugify(dto.name) || 'condominio';
@@ -76,12 +100,11 @@ export class PlatformTenantsService {
         },
       });
 
-      await this.runLogicalProvisioning(tx, partner.id);
-
       const user = await tx.user.create({
         data: {
           name: dto.firstAdmin.name,
           email: dto.firstAdmin.email,
+          phone: dto.firstAdmin.phone ?? null,
           password: placeholderPassword,
           roles: [UserRoles.ADMINISTRADOR],
           accountStatus: UserAccountStatus.PENDING_ACTIVATION,
@@ -115,11 +138,35 @@ export class PlatformTenantsService {
       return { partner: activePartner, userId: user.id };
     });
 
-    this.mail.sendTenantAdminInvite({
-      to: dto.firstAdmin.email,
-      tenantName: dto.name,
-      activationUrl,
-    });
+    if (dto.firstAdmin.email) {
+      void this.mail
+        .sendTenantAdminInvite({
+          to: dto.firstAdmin.email,
+          tenantName: dto.name,
+          activationUrl,
+        })
+        .catch((err: unknown) =>
+          this.logger.error(
+            `Falha ao enviar convite de tenant-admin (e-mail) para ${dto.firstAdmin.email}`,
+            err instanceof Error ? err.stack : String(err),
+          ),
+        );
+    }
+
+    if (dto.firstAdmin.phone) {
+      void this.whatsapp
+        .sendActivationLink({
+          to: dto.firstAdmin.phone,
+          tenantName: dto.name,
+          activationUrl,
+        })
+        .catch((err: unknown) =>
+          this.logger.error(
+            `Falha ao enviar convite de tenant-admin (WhatsApp) para ${dto.firstAdmin.phone}`,
+            err instanceof Error ? err.stack : String(err),
+          ),
+        );
+    }
 
     this.logger.log(
       `Tenant provisionado: ${result.partner.id} | primeiro admin (pendente): ${dto.firstAdmin.email}`,
@@ -132,17 +179,7 @@ export class PlatformTenantsService {
       firstAdminUserId: result.userId,
       inviteExpiresAt: expiresAt.toISOString(),
       message:
-        'Tenant criado. O primeiro administrador deve ativar a conta pelo link enviado (e-mail stub no log).',
+        'Condomínio criado. O primeiro administrador deve ativar a conta pelo link enviado por e-mail e/ou WhatsApp.',
     };
-  }
-
-  /**
-   * Ponto de extensão: defaults, filas, storage, DB dedicado por tenant, etc.
-   */
-  private async runLogicalProvisioning(
-    _tx: Prisma.TransactionClient,
-    _partnerId: string,
-  ): Promise<void> {
-    // MVP: sem I/O adicional. Ex.: schema dedicado, bucket, filas.
   }
 }

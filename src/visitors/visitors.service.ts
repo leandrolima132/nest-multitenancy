@@ -4,7 +4,7 @@ import { UpdateVisitorDto } from './dto/update-visitor.dto';
 
 @Injectable()
 export class VisitorsService {
-  create(createVisitorDto: CreateVisitorDto) {
+  create(_createVisitorDto: CreateVisitorDto) {
     return 'This action adds a new visitor';
   }
 
@@ -16,7 +16,7 @@ export class VisitorsService {
     return `This action returns a #${id} visitor`;
   }
 
-  update(id: number, updateVisitorDto: UpdateVisitorDto) {
+  update(id: number, _updateVisitorDto: UpdateVisitorDto) {
     return `This action updates a #${id} visitor`;
   }
 

@@ -1,0 +1,252 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-05-06T23:30:00.000Z",
+  "__export_source": "nestjs-multitenancy:api.http",
+  "resources": [
+    {
+      "_id": "wrk_nestjs_multitenancy",
+      "_type": "workspace",
+      "name": "NestJS Multitenancy",
+      "description": "Collection equivalente ao api.http do projeto. Fluxo:\n1. Rode o seed (npm run db:seed) para criar o 1º super-admin.\n2. Execute 'Login (super-admin)' — o token fica salvo automaticamente.\n3. Crie o tenant em 'Provisionamento → POST /platform/tenants'.\n4. Pegue o token do log do MailService, cole em activationToken (env), execute 'Ativar conta'.\n5. Execute 'Login (tenant-admin)' — o token de tenant fica salvo automaticamente.\n6. Use as pastas 'Membros do Tenant' e 'Consultas'.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_nestjs_multitenancy",
+      "name": "Base Environment",
+      "data": {
+        "baseUrl": "http://localhost:3000",
+        "superAdminEmail": "admin@platform.local",
+        "superAdminPassword": "ChangeMe123!",
+        "tenantAdminEmail": "sindico@condo.test",
+        "tenantAdminPassword": "senha123",
+        "activationToken": "COLE_AQUI_O_TOKEN_DO_LOG_DO_MAILSERVICE"
+      },
+      "dataPropertyOrder": {
+        "&": [
+          "baseUrl",
+          "superAdminEmail",
+          "superAdminPassword",
+          "tenantAdminEmail",
+          "tenantAdminPassword",
+          "activationToken"
+        ]
+      },
+      "color": null,
+      "isPrivate": false,
+      "metaSortKey": 1000
+    },
+    {
+      "_id": "fld_super_admin",
+      "_type": "request_group",
+      "parentId": "wrk_nestjs_multitenancy",
+      "name": "1. Super Admin",
+      "description": "Bootstrap da plataforma. O 1º super-admin é criado pelo seed (npm run db:seed). Daqui dá pra logar e criar outros.",
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "fld_tenant_setup",
+      "_type": "request_group",
+      "parentId": "wrk_nestjs_multitenancy",
+      "name": "2. Provisionamento de Tenant",
+      "description": "Criação do condomínio + 1º tenant-admin (envia convite por e-mail), ativação da conta e login do tenant-admin.",
+      "metaSortKey": -900
+    },
+    {
+      "_id": "fld_tenant_members",
+      "_type": "request_group",
+      "parentId": "wrk_nestjs_multitenancy",
+      "name": "3. Membros do Tenant",
+      "description": "Operações dentro do contexto de um condomínio (porteiro, morador, conselho, inquilino, subsíndico).",
+      "metaSortKey": -800
+    },
+    {
+      "_id": "fld_consultas",
+      "_type": "request_group",
+      "parentId": "wrk_nestjs_multitenancy",
+      "name": "4. Consultas (super-admin)",
+      "description": "Listagens com Bearer do super-admin.",
+      "metaSortKey": -700
+    },
+
+    {
+      "_id": "req_login_super",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Login (super-admin)",
+      "description": "Use as credenciais do seed (ou as definidas em SEED_SUPER_ADMIN_EMAIL/PASSWORD no .env). Os requests autenticados como super-admin pegam o access_token DESTE response automaticamente.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.superAdminEmail }}\",\n  \"password\": \"{{ _.superAdminPassword }}\"\n}"
+      },
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_create_super_admin",
+      "_type": "request",
+      "parentId": "fld_super_admin",
+      "name": "Criar outro super-admin",
+      "description": "O serviço força roles = SUPER_ADMIN — o campo roles do JSON é ignorado.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/users/super-admin",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login_super', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}"
+      },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Outro Super Admin\",\n  \"email\": \"super2@platform.local\",\n  \"password\": \"SenhaSegura123\",\n  \"roles\": [\"SUPER_ADMIN\"]\n}"
+      },
+      "metaSortKey": -900
+    },
+
+    {
+      "_id": "req_create_tenant",
+      "_type": "request",
+      "parentId": "fld_tenant_setup",
+      "name": "Criar tenant + 1º admin",
+      "description": "Cria o condomínio e dispara convite por e-mail para o firstAdmin. O token de ativação aparece no log do MailService — copie e cole na variável activationToken do environment.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/platform/tenants",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login_super', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}"
+      },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Condomínio Exemplo\",\n  \"address\": \"Rua A, 100 — São Paulo\",\n  \"activeModules\": [\"reservations\", \"visitors\", \"events\"],\n  \"firstAdmin\": {\n    \"name\": \"Síndico Silva\",\n    \"email\": \"{{ _.tenantAdminEmail }}\"\n  }\n}"
+      },
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_activate_account",
+      "_type": "request",
+      "parentId": "fld_tenant_setup",
+      "name": "Ativar conta (público)",
+      "description": "Endpoint público — não requer Bearer. O token vem do log do MailService logo após criar o tenant. Atualize a variável activationToken antes de enviar.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/activate",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"token\": \"{{ _.activationToken }}\",\n  \"password\": \"{{ _.tenantAdminPassword }}\",\n  \"name\": \"Síndico Silva\",\n  \"unitLabel\": \"Bloco A — 101\"\n}"
+      },
+      "metaSortKey": -900
+    },
+    {
+      "_id": "req_login_tenant",
+      "_type": "request",
+      "parentId": "fld_tenant_setup",
+      "name": "Login (tenant-admin)",
+      "description": "Após ativar a conta. Os requests da pasta 'Membros do Tenant' pegam o access_token DESTE response automaticamente.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.tenantAdminEmail }}\",\n  \"password\": \"{{ _.tenantAdminPassword }}\"\n}"
+      },
+      "metaSortKey": -800
+    },
+
+    {
+      "_id": "req_invite_member",
+      "_type": "request",
+      "parentId": "fld_tenant_members",
+      "name": "Convidar membro (PORTEIRO/MORADOR/...)",
+      "description": "Roles válidas: PORTEIRO, MORADOR, CONSELHO, INQUILINO, etc.",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/tenant/members/invites",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login_tenant', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}"
+      },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Porteiro João\",\n  \"email\": \"porteiro@condo.test\",\n  \"roles\": [\"PORTEIRO\"],\n  \"unitLabel\": \"Portaria\"\n}"
+      },
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_list_members",
+      "_type": "request",
+      "parentId": "fld_tenant_members",
+      "name": "Listar membros do tenant",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/tenant/members",
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login_tenant', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}"
+      },
+      "metaSortKey": -900
+    },
+    {
+      "_id": "req_invite_tenant_admin",
+      "_type": "request",
+      "parentId": "fld_tenant_members",
+      "name": "Convidar outro admin do mesmo tenant",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/users/tenant-admin",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" }
+      ],
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login_tenant', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}"
+      },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Subsíndico\",\n  \"email\": \"sub@condo.test\"\n}"
+      },
+      "metaSortKey": -800
+    },
+
+    {
+      "_id": "req_list_partners",
+      "_type": "request",
+      "parentId": "fld_consultas",
+      "name": "Listar todos os condomínios",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/partners",
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login_super', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}"
+      },
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_list_users",
+      "_type": "request",
+      "parentId": "fld_consultas",
+      "name": "Listar usuários",
+      "description": "Super-admin vê todos. Tenant-admin vê só do próprio tenant — basta trocar o token (ou usar o environment do tenant).",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/users",
+      "authentication": {
+        "type": "bearer",
+        "token": "{% response 'body', 'req_login_super', 'b64::JC5hY2Nlc3NfdG9rZW4=::46b', 'never', 60 %}"
+      },
+      "metaSortKey": -900
+    }
+  ]
+}

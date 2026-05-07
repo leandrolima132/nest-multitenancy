@@ -7,6 +7,7 @@ import { ConfigModule } from './shared/config/config.module';
 import { MailModule } from './shared/mail/mail.module';
 import { PrismaModule } from './shared/prisma/prisma.module';
 import { TenantModule } from './shared/tenant/tenant.module';
+import { WhatsappModule } from './shared/whatsapp/whatsapp.module';
 import { UsersModule } from './users/users.module';
 import { VisitorsModule } from './visitors/visitors.module';
 import { ReservationsModule } from './reservations/reservations.module';
@@ -17,6 +18,7 @@ import { ReservationsModule } from './reservations/reservations.module';
     AuthModule,
     PrismaModule,
     MailModule,
+    WhatsappModule,
     PlatformModule,
     PartnersModule,
     EventsModule,
